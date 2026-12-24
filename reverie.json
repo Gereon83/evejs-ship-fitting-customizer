@@ -1,0 +1,161 @@
+{
+  "reverieVersion": 1,
+  "id": "local-ibis-slot-sync",
+  "processes": [
+    "game",
+    "worker"
+  ],
+  "edits": {
+    "categories": [
+      6,
+      32
+    ]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": [
+      "client/scripts/slots.py",
+      "client/scripts/mounts.py"
+    ]
+  },
+  "claims": {
+    "flags": [
+      189,
+      [
+        30000,
+        30014
+      ],
+      [
+        30016,
+        30031
+      ],
+      [
+        30032,
+        30047
+      ],
+      30063
+    ]
+  },
+  "files": [
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "27, 28, 29, 30, 31, 32, 33, 34",
+      "end": "]),\n  rig: Object.freeze",
+      "value": ", 189, 30000, 30001, 30002, 30003, 30004, 30005, 30006, 30007, 30008, 30009, 30010, 30011, 30012, 30013, 30014",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "19, 20, 21, 22, 23, 24, 25, 26",
+      "end": "]),\n  high: Object.freeze",
+      "value": ", 30016, 30017, 30018, 30019, 30020, 30021, 30022, 30023, 30024, 30025, 30026, 30027, 30028, 30029, 30030, 30031",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "11, 12, 13, 14, 15, 16, 17, 18",
+      "end": "]),\n  med: Object.freeze",
+      "value": ", 30032, 30033, 30034, 30035, 30036, 30037, 30038, 30039, 30040, 30041, 30042, 30043, 30044, 30045, 30046, 30047",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "rig: Object.freeze([92, 93, 94, 95, 96, 97, 98, 99",
+      "end": "]),\n  subsystem: Object.freeze",
+      "value": ", 30063",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "const baseFlags = SLOT_FAMILY_FLAGS[family]",
+      "end": ";\n  if (!Array.isArray(baseFlags))",
+      "value": "?.filter(flagID => (shipTypeID && resolveItemByTypeID(shipTypeID)?.categoryID === 6) || !(flagID === 189 || (flagID >= 30000 && flagID <= 30014) || (flagID >= 30016 && flagID <= 30031) || (flagID >= 30032 && flagID <= 30047)))",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "function isModuleSlotFlag(flagID) {\n  return ",
+      "end": "flagID >= 11 && flagID <= 34;",
+      "value": "(flagID === 189 || (flagID >= 30000 && flagID <= 30014) || (flagID >= 30016 && flagID <= 30031) || (flagID >= 30032 && flagID <= 30047)) || ",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "FITTING_FLAG_RANGES = Object.freeze([\n",
+      "end": "  Object.freeze([11, 34]),",
+      "value": "  Object.freeze([189, 189]),\n  Object.freeze([30000, 30014]),\n  Object.freeze([30016, 30031]),\n  Object.freeze([30032, 30047]),\n  Object.freeze([30063, 30063]),\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/space/runtime/entityDogmaView.js",
+      "format": "text",
+      "start": "FITTING_FLAG_RANGES = Object.freeze([\n",
+      "end": "  Object.freeze([11, 34]),",
+      "value": "  Object.freeze([189, 189]),\n  Object.freeze([30000, 30014]),\n  Object.freeze([30016, 30031]),\n  Object.freeze([30032, 30047]),\n  Object.freeze([30063, 30063]),\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/inventory/simulationInventoryProjection.js",
+      "format": "text",
+      "start": "FITTING_FLAG_RANGES = Object.freeze([\n",
+      "end": "  Object.freeze([11, 34]),",
+      "value": "  Object.freeze([189, 189]),\n  Object.freeze([30000, 30014]),\n  Object.freeze([30016, 30031]),\n  Object.freeze([30032, 30047]),\n  Object.freeze([30063, 30063]),\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/inventory/itemStore.js",
+      "format": "text",
+      "start": "FITTING_FLAG_RANGES = Object.freeze([\n",
+      "end": "  [11, 34],",
+      "value": "  Object.freeze([189, 189]),\n  Object.freeze([30000, 30014]),\n  Object.freeze([30016, 30031]),\n  Object.freeze([30032, 30047]),\n  Object.freeze([30063, 30063]),\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/inventory/incursionCombatOutcomes.js",
+      "format": "text",
+      "start": "module.moduleState?.online !== true || !(",
+      "end": "(module.flagID >= 11 && module.flagID <= 34)",
+      "value": "module.flagID === 30063 || ((module.flagID === 189 || (module.flagID >= 30000 && module.flagID <= 30014) || (module.flagID >= 30016 && module.flagID <= 30031) || (module.flagID >= 30032 && module.flagID <= 30047))) || ",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/inventory/invBrokerService.js",
+      "format": "text",
+      "start": "_emitFittingMoveChanges(session, changes = [], options = {}) {\n",
+      "end": "    const normalized = (Array.isArray(changes) ? changes : []).filter(",
+      "value": "    globalThis[Symbol.for(\"local-ibis-slot-sync.unfit\")](session, this._getCharacterId(session), changes);\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/inventory/invBroker/fittingOperations.js",
+      "format": "text",
+      "start": "_emitStripFittingMoveChanges(session, changes = []) {\n",
+      "end": "    const normalizedChanges = (Array.isArray(changes) ? changes : [])",
+      "value": "    globalThis[Symbol.for(\"local-ibis-slot-sync.unfit\")](session, this._getCharacterId(session), changes);\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/_secondary/fitting/fittingStore.js",
+      "format": "text",
+      "start": "\"FITTING_INVALID_QUANTITY\",\n        values: {\n          type: numericTypeID,\n        },\n      };\n    }\n    if (",
+      "end": "!isShipFittingFlag(flagID) && !ALLOWED_NON_SLOT_FIT_FLAGS",
+      "value": "globalThis[Symbol.for(\"local-ibis-slot-sync.saved\")](fitting,flagID,typeID,quantity,require(\"../../services/fitting/liveFittingState\")) || ",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/character/charService.js",
+      "format": "text",
+      "start": "let controlBeforeSelection = { controlState: \"offline\" };",
+      "end": "\n    if (characterRecord) {\n      try {\n        controlBeforeSelection",
+      "value": "\n    if (characterRecord) {\n      const reason = globalThis[Symbol.for(\"local-ibis-slot-sync.guard\")](charId, require(\"../inventory/itemStore\"), require(\"../fitting/liveFittingState\"), require(\"../inventory/itemTypeRegistry\"));\n      if (reason) throwWrappedUserError(\"CustomInfo\", { info: reason });\n    }",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "global": { "high": 24, "mid": 24, "low": 24, "rig": 9 },
+  "visualMounts": false,
+  "ships": {}
+}

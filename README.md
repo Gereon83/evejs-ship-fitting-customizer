@@ -2,7 +2,7 @@
 
 Ship Fitting Customizer is an unofficial community mod for offline EvEJS. It extends configurable fitting capacity and adds visual weapon mounting positions to selected player ships.
 
-**0.8.18-beta — release preparation.** This is a beta, not a stable release. Known limitations are listed below. More ship profiles will be added over time.
+**0.8.18-beta — public beta.** This is a beta, not a stable release. Known limitations are listed below. More ship profiles will be added over time.
 
 ## Features
 
@@ -25,7 +25,7 @@ SFC **does not work without both required Reverie mods**. Install and enable the
 
 ## Installation
 
-Once the beta is released:
+[Download the beta ZIP from Releases](https://github.com/Gereon83/evejs-ship-fitting-customizer/releases/tag/v0.8.18-beta).
 
 1. Back up your stopped EvEJS world and configuration. Use a separate test instance where possible.
 2. Install and enable Reverie Core, followed by Reverie Client Data.
@@ -89,4 +89,4 @@ Report reproducible issues through [Issues](https://github.com/Gereon83/evejs-sh
 
 SFC is a fan-made mod for offline EvEJS. The Reverie framework is developed by [reverieblade](https://github.com/reverieblade/reverie-mods). EVE Online and its game assets belong to CCP Games. This project is not affiliated with or endorsed by CCP Games.
 
-Distribution and source-code license review is pending.\n
+The SFC source code is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). Third-party software and game assets are not bundled.\n
