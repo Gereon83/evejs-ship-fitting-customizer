@@ -33,8 +33,6 @@ SFC **does not work without both required Reverie mods**. Install and enable the
 4. Configure the fitting limits. To use additional visual mounts, enable **Visual mount limits** in the experimental display settings (off by default).
 5. Select **Apply & Recreate Server**, then start the client through the launcher. Enable weapon models in the client's graphics settings.
 
-Install only one SFC version at a time; its historical mod ID is `local-ibis-slot-sync`. Do not install or enable the former Ibis Slot Test alongside it. Users upgrading an existing SFC install should use the appropriate offline upgrade procedure, especially when extended slots contain items. Never reduce fitting limits or remove the mod while extra positions are occupied. Removing rigs can destroy them. A complete world backup is the safe rollback path.
-
 ## Ships with additional visual weapon mounting stations
 
 The following are **visual station ceilings**, including native stations, with compatible modules and sufficient fitting slots. They are not a promise that every possible loadout is visible. The four individually developed profiles are listed separately from the 54 mapped ship types across 21 additional hull profiles. Further ships will follow.
