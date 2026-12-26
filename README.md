@@ -2,7 +2,7 @@
 
 Ship Fitting Customizer is an unofficial community mod for offline EvEJS. It extends configurable fitting capacity, adds a docked per-ship attribute editor, and provides optional visual weapon mounting positions for selected player ships.
 
-**0.9.2-beta — public beta.** This is a beta, not a stable release. Known limitations are listed below. More ship profiles will be added over time.
+**0.9.2-beta** This is a beta, not a stable release. Known limitations are listed below. More ship profiles will be added over time.
 
 ## Features
 
