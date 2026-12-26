@@ -1,5 +1,6 @@
 # Ship Fitting Customizer. Reverie login provider for client 3724492 (Python 2.7).
 # Keep the native eight-wide hotkey maps and the structure slot lists intact.
+PERSONAL = globals().get('REVERIE_MOD') == 'local-ibis-slot-sync'
 SHIPS = {}
 RIGS = {}
 RIG_FLAGS = (92, 93, 94, 95, 96, 97, 98, 99, 30063)
@@ -21,7 +22,30 @@ def wrap(owner, name, hook):
     setattr(owner, name, dispatch)
 
 
+def hull(item):
+    return PERSONAL and getattr(item, 'categoryID', None) == 6
+
+
+def live_counts(control):
+    if PERSONAL and hasattr(control, 'GetDogmaLocation'):
+        loc, key = control.GetDogmaLocation(), control.GetItemID()
+        if loc and hull(loc.dogmaItems.get(key)):
+            return tuple(int(loc.GetAttributeValue(key, a) or 0) for a in ATTRS + (1137,))
+
+
+def rig_plan(control):
+    live = live_counts(control)
+    return live[3:] if live else RIGS.get(control.GetTypeID())
+
+
 def exists(original, location, shipID, flagID):
+    if PERSONAL and (flagID in EXTRA or flagID in RIG_FLAGS[3:]):
+        if not hull(location.dogmaItems.get(shipID)):
+            return False if flagID in EXTRA or flagID == RIG_FLAGS[-1] else original(location, shipID, flagID)
+        if flagID in EXTRA:
+            row, index = EXTRA[flagID]
+            return index < (location.GetAttributeValue(shipID, ATTRS[row]) or 0) <= 24
+        return RIG_FLAGS.index(flagID) < (location.GetAttributeValue(shipID, 1137) or 0) <= 9
     if flagID in RIG_FLAGS[3:]:
         plan = RIGS.get(getattr(location.dogmaItems.get(shipID), 'typeID', None))
         if plan:
@@ -50,17 +74,42 @@ class HardwareView(object):
         self.groupID = item.groupID
 
 
+def fitted_ship(items, type_id):
+    # ShipDogmaItem.SetLocation registers the hull in its own fittedItems.
+    # This preserves the distinction between a ghost and the real ship.
+    if PERSONAL:
+        for item in items:
+            if item.typeID == type_id and hull(item):
+                return item
+
+
 def layout(original, moduleTypeID, shipTypeID, dogmaStaticMgr, currentModuleList):
-    if shipTypeID in SHIPS or shipTypeID in RIGS:
+    ship = fitted_ship(currentModuleList, shipTypeID)
+    if ship or shipTypeID in SHIPS or shipTypeID in RIGS:
         currentModuleList = [HardwareView(i) if native(i.flagID) != i.flagID else i
                              for i in currentModuleList]
-    return original(moduleTypeID, shipTypeID, dogmaStaticMgr, currentModuleList)
+    result = original(moduleTypeID, shipTypeID, dogmaStaticMgr, currentModuleList)
+    if ship:
+        attrs = result[0]
+        for attr in ATTRS + (1137,):
+            if attr in attrs:
+                n = int(ship.dogmaLocation.GetAttributeValue(ship.itemID, attr) or 0)
+                if attr == 14 and (shipTypeID in SHIPS or n != attrs[attr]):
+                    for key in (101, 102):
+                        if key in attrs:
+                            attrs[key] = n
+                attrs[attr] = n
+    return result
 
 
 def hardware(original, dogmaStaticMgr, shipTypeID, moduleTypeID, flagID, currentModuleList):
-    if flagID == RIG_FLAGS[-1] and RIGS.get(shipTypeID, (0,))[0] == 9:
+    ship = fitted_ship(currentModuleList, shipTypeID)
+    if ship and (flagID in EXTRA or flagID == RIG_FLAGS[-1]):
+        if ship.dogmaLocation.SlotExists(ship.itemID, flagID):
+            flagID = native(flagID)
+    elif flagID == RIG_FLAGS[-1] and RIGS.get(shipTypeID, (0,))[0] == 9:
         flagID = native(flagID)
-    if flagID in EXTRA and shipTypeID in SHIPS:
+    elif flagID in EXTRA and shipTypeID in SHIPS:
         row, index = EXTRA[flagID]
         if index < (dogmaStaticMgr.GetTypeAttribute2(shipTypeID, ATTRS[row]) or 0) <= 24:
             flagID = native(flagID)
@@ -70,24 +119,26 @@ def hardware(original, dogmaStaticMgr, shipTypeID, moduleTypeID, flagID, current
 def inventory(original, container):
     items = original(container)
     type_id = getattr(container.item, 'typeID', None)
-    extra = enabled_flags(type_id) + rig_extras(type_id)
+    extra = (tuple(EXTRA) + RIG_FLAGS[3:] if hull(container.item)
+             else enabled_flags(type_id) + rig_extras(type_id))
     if extra:
         return list(items) + [i for i in container.List() if i.flagID in extra and i not in items]
     return items
 
 
-def enabled_flags(type_id):
-    counts = SHIPS.get(type_id, (0, 0, 0))
-    return tuple(flag for row, rack in enumerate(RACKS) for flag in rack[8:counts[row]])
+def enabled_flags(type_id, counts=None):
+    counts = counts or SHIPS.get(type_id, (0, 0, 0))
+    return tuple(flag for row, rack in enumerate(RACKS) for flag in rack[8:int(counts[row])])
 
 
-def rig_extras(type_id):
-    return RIG_FLAGS[3:RIGS.get(type_id, (0,))[0]]
+def rig_extras(type_id, control=None):
+    plan = rig_plan(control) if control else RIGS.get(type_id)
+    return RIG_FLAGS[3:plan[0]] if plan else ()
 
 
 def sync_controller(controller, flags):
     slots = controller.slotsByFlagID
-    flags = flags + rig_extras(controller.GetTypeID())
+    flags = flags + rig_extras(controller.GetTypeID(), controller)
     for flag in tuple(EXTRA) + RIG_FLAGS[3:]:
         if flag in flags:
             if flag not in slots:
@@ -123,7 +174,7 @@ def fit_art(slot):
         return
     flag = slot.controller.GetFlagID()
     if flag in RIG_FLAGS:
-        plan = RIGS.get(slot.controller.parentController.GetTypeID())
+        plan = rig_plan(slot.controller.parentController)
         if plan:
             slot.display = RIG_FLAGS.index(flag) < plan[0]
             slot._rig_display = True
@@ -140,7 +191,7 @@ def fit_art(slot):
         return
     if flag in FAMILIES and flag not in EXTRA:
         owner = slot.controller.parentController
-        if owner.GetTypeID() in SHIPS and slot.controller.CurrentShipIsLoaded():
+        if (owner.GetTypeID() in SHIPS or live_counts(owner)) and slot.controller.CurrentShipIsLoaded():
             slot.display = bool(slot.controller.SlotExists())
             slot._rack_display = True
         elif getattr(slot, '_rack_display', False):
@@ -164,7 +215,7 @@ def sync_ring(view, center, flags):
     controller = view.controller
     if not hasattr(controller, 'slotsByFlagID'):
         return
-    configured = controller.GetTypeID() in SHIPS
+    configured = controller.GetTypeID() in SHIPS or live_counts(controller)
     for rack in RACKS:
         for flag in rack[:8]:
             slot = view.slots.get(flag)
@@ -174,7 +225,7 @@ def sync_ring(view, center, flags):
                 decorate(slot, FAMILIES[flag])
             elif getattr(slot, '_ibis_back', None) is not None:
                 slot._ibis_edge.display = slot._ibis_back.display = False
-    rig_flags = rig_extras(controller.GetTypeID())
+    rig_flags = rig_extras(controller.GetTypeID(), controller)
     for flag in tuple(EXTRA) + RIG_FLAGS[3:]:
         if flag not in flags and flag not in rig_flags:
             slot = view.slots.pop(flag, None)
@@ -217,7 +268,7 @@ def sync_ring(view, center, flags):
 def sync_rigs(view, center):
     # Reuse native slot controllers and picking. Keep the subsystem arc free.
     import math
-    count = RIGS.get(view.controller.GetTypeID(), (0,))[0]
+    count = (rig_plan(view.controller) or (0,))[0]
     for i, flag in enumerate(RIG_FLAGS[:max(3, count)]):
         slot = view.slots.get(flag)
         if count <= 3:
@@ -287,7 +338,8 @@ def restore_counters(rows):
 
 def fitting_counts(original, view):
     control = view.controller
-    if control.GetTypeID() not in SHIPS:
+    live = live_counts(control)
+    if control.GetTypeID() not in SHIPS and (not live or live[0] <= 8):
         restore_counters((view.turretSlots, view.launcherSlots))
         return original(view)
     # The controller iterates fitted items, including every member of a bank.
@@ -342,6 +394,38 @@ def rack_bounds(width, height, left, top, anchor_height, positions, full, above,
     return left, top, side, span(side), gap
 
 
+def command_hint(position):
+    from carbonui.uicore import uicore
+    if position is not None:
+        row, col = position
+        if 0 <= row < 3 and 0 <= col < 8:
+            rack = ('High', 'Medium', 'Low')[row]
+            return uicore.cmd.GetShortcutStringByFuncName('CmdActivate%sPowerSlot%d' % (rack, col + 1))
+
+
+def tooltip_shortcut(original, tooltip, moduleInfoItem):
+    owner = tooltip.owner
+    slot = owner if hasattr(owner, '_sfc_position') else getattr(owner, 'parent', None)
+    if getattr(slot, '_sfc_compact', False):
+        return command_hint(slot._sfc_position)
+    return original(tooltip, moduleInfoItem)
+
+
+def tray_position(original, view, row, col):
+    panel = getattr(view, '_ibis_panel', None)
+    if panel is not None and not panel.full:
+        return panel.keys.get((row, col))
+    return original(view, row, col)
+
+
+def refresh_shortcuts(original, view):
+    result = original(view)
+    panel = getattr(view, '_ibis_panel', None)
+    if panel is not None and not panel.full:
+        panel.shortcuts()
+    return result
+
+
 class RackPanel(object):
     """Keep the native buttons under a pickable, screen-sized HUD ancestor."""
     def __init__(self, view, preview, counts):
@@ -357,6 +441,10 @@ class RackPanel(object):
         self.fighter = None
         self.fighter_signals = []
         self.slots = {}
+        self.full = True
+        self.keys = {}
+        self.native_order = None if preview else view.slotsByOrder
+        self.order = []
         self.counts = counts
         self.positions = {}
         self.cells = {}
@@ -454,12 +542,46 @@ class RackPanel(object):
         finally:
             self.busy = False
 
+    def shortcuts(self):
+        self.keys = {}
+        for flag, slot in self.slots.items():
+            slot._sfc_compact = not self.full
+            pos = self.positions.get(flag)
+            slot._sfc_position = pos if pos and pos[1] < 8 else None
+            if self.full:
+                if not self.preview and hasattr(slot, '_sfc_hint_state'):
+                    slot.sr.shortcutHint.state = slot._sfc_hint_state
+                    del slot._sfc_hint_state
+                if self.preview and flag in EXTRA:
+                    slot.SetShortcut('')
+                continue
+            if slot._sfc_position is not None:
+                self.keys[pos] = slot
+            key = command_hint(slot._sfc_position)
+            if self.preview:
+                slot.SetShortcut(key or '')
+            else:
+                from carbonui import uiconst
+                hint = slot.sr.shortcutHint
+                if not hasattr(slot, '_sfc_hint_state'):
+                    slot._sfc_hint_state = getattr(hint, 'state', uiconst.UI_HIDDEN)
+                hint.text = '<center>' + (key or '')
+                hint.state = uiconst.UI_DISABLED if key else uiconst.UI_HIDDEN
+                if key and hasattr(hint, 'SetOrder'):
+                    hint.SetOrder(0)
+        if not self.preview:
+            self.view.slotsByOrder = self.native_order if self.full else self.keys
+
     def arrange(self, full):
         self.full = full
         self.positions = {}
         for row, rack in enumerate(RACKS):
             compact = 0
-            for index, flag in enumerate(rack):
+            order = [f for f in self.order if f in rack[:8]]
+            if full or sorted(order) != list(rack[:8]):
+                order = list(rack[:8])
+            for flag in order + list(rack[8:]):
+                index = rack.index(flag)
                 if flag not in self.slots:
                     continue
                 slot = self.slots[flag]
@@ -470,6 +592,9 @@ class RackPanel(object):
                 if shown:
                     self.positions[flag] = (row, index if full else compact)
                     compact += 1
+        self.shortcuts()
+        if full:
+            self.view.RefreshShortcuts()
         self.place()
 
     def close(self):
@@ -478,8 +603,11 @@ class RackPanel(object):
             signal.disconnect(self.place)
         self.signals = []
         view = self.view
+        if not self.preview:
+            view.slotsByOrder = self.native_order
         mapping = view.slots_by_flag if self.preview else view.slotsByFlag
         for flag, slot in self.slots.items():
+            slot._sfc_compact = False
             if self.preview and slot in view._revealing:
                 view._revealing.remove(slot)
             if self.preview and flag not in EXTRA:
@@ -501,21 +629,23 @@ def clear_panel(view):
 
 def classic(view, hud):
     pilot = view.controller
-    if pilot.IsControllingStructure() or pilot.GetTypeID() not in SHIPS:
+    if pilot.IsControllingStructure() or (not PERSONAL and pilot.GetTypeID() not in SHIPS):
         return
     counts = (pilot.GetNumHiSlots(), pilot.GetNumMedSlots(), pilot.GetNumLowSlots())
+    if pilot.GetTypeID() not in SHIPS and max(counts) <= 8:
+        return
     panel = view._ibis_panel = RackPanel(view, False, counts)
     for rack in RACKS:
         for flag in rack[:8]:
             panel.attach(flag, view.slotsByFlag[flag])
-    for flag in enabled_flags(pilot.GetTypeID()):
+    for flag in enabled_flags(pilot.GetTypeID(), counts if PERSONAL else None):
         row, col = EXTRA[flag]
         slot = hud.ShipSlot(parent=panel.panel, pos=(0, 0, 64, 64), name='rack%d' % flag,
                             align=hud.uiconst.TOPLEFT, state=hud.uiconst.UI_HIDDEN)
         slot.sr.module = None
         slot.sr.slotFlag = flag
         slot.sr.slotPos = (row, col)
-        slot.sr.shortcutHint = hud.EveLabelSmall(parent=slot, text='', state=hud.uiconst.UI_HIDDEN)
+        slot.sr.shortcutHint = hud.EveLabelSmall(parent=slot, text='', width=64, top=30, state=hud.uiconst.UI_HIDDEN)
         view.slotsByFlag[flag] = slot
         panel.attach(flag, slot)
 
@@ -547,9 +677,11 @@ def classic_visibility(view, hud):
 
 def preview(view, hud, ship_type):
     owner = view.owner
-    if owner is None or ship_type not in SHIPS:
+    if owner is None or (not PERSONAL and ship_type not in SHIPS):
         return
     counts = tuple(sum(1 for f in rack if owner.SlotExists(f)) for rack in RACKS)
+    if ship_type not in SHIPS and max(counts) <= 8:
+        return
     panel = getattr(view, '_ibis_panel', None)
     if panel is None:
         panel = view._ibis_panel = RackPanel(view, True, counts)
@@ -557,7 +689,7 @@ def preview(view, hud, ship_type):
             for flag in rack[:8]:
                 panel.attach(flag, view.slots_by_flag[flag])
     panel.counts = counts
-    for flag in enabled_flags(ship_type):
+    for flag in enabled_flags(ship_type, counts if PERSONAL else None):
         controller = owner.GetControllerByFlag(flag)
         if controller is not None and not view.ShowsPassiveModules() and not controller.HasActivatibleEffect():
             controller = None
@@ -570,7 +702,7 @@ def preview(view, hud, ship_type):
 
 
 def regroup(original, service, fitting):
-    if getattr(fitting, 'shipTypeID', None) not in SHIPS:
+    if getattr(fitting, 'shipTypeID', None) not in SHIPS and not (PERSONAL and any(f in EXTRA or f == RIG_FLAGS[-1] for t, f, q in fitting.fitData)):
         return original(service, fitting)
     from copy import copy
     view = copy(fitting)
@@ -593,6 +725,28 @@ def unpack_fit(fitting, powers, counts, cargo):
             cursors[rack] += 1
         rows.append((t, flag, qty))
     fitting.fitData = rows
+
+
+class SimulationFlags(object):
+    # Keep the HUD and structure rack constants native. Only GhostFittingSvc
+    # reads these two private views for offline-all and load-matching-ammo.
+    def __init__(self, source, limits):
+        self.source = source
+        for index, key in enumerate(KEYS):
+            setattr(self, key + 'Flags', list(RACKS[index][:max(8, limits[index])]))
+
+    def __getattr__(self, name):
+        return getattr(self.source, name)
+
+
+def install_simulation(ghost, snapshot, limits, enabled, rig_flags):
+    # Both modules cache independent concatenations at import time.
+    for target in (ghost.allModuleSlots, snapshot.allModuleSlots, ghost.allSlots):
+        target.extend(f for f in enabled if f not in target)
+    ghost.allSlots.extend(f for f in rig_flags if f not in ghost.allSlots)
+    if enabled:
+        ghost.invConst = SimulationFlags(ghost.invConst, limits)
+        ghost.const = SimulationFlags(ghost.const, limits)
 
 
 def install():
@@ -641,7 +795,7 @@ def install():
             raise ValueError('Ship Fitting Customizer: rig data mismatch %s' % key)
         rigs[type_id] = (count, capacity)
     used = [v for k, v in vars(flags).items() if k.startswith('flag') and isinstance(v, (int, float))]
-    if (ships or rigs) and any(f in used or f in flags.fittingFlags or f in flags.structureFittingFlags for f in tuple(EXTRA) + RIG_FLAGS[8:]):
+    if (PERSONAL or ships or rigs) and any(f in used or f in flags.fittingFlags or f in flags.structureFittingFlags for f in tuple(EXTRA) + RIG_FLAGS[8:]):
         raise ValueError('Inventory flag conflict')
 
     def no_hover_actions(original, slot):
@@ -670,11 +824,11 @@ def install():
     wrap(FittingSlot, 'GetUtilBtns', no_hover_actions)
     wrap(FittingServiceSlot, 'GetUtilBtns', no_hover_actions)
     wrap(FittingSlotController, 'TryGetUnfitOption', fitting_actions)
-    if not ships and not rigs:
+    if not PERSONAL and not ships and not rigs:
         return
     SHIPS.update(ships)
     RIGS.update(rigs)
-    limits = [max([counts[row] for counts in ships.values()] or [0]) for row in range(3)]
+    limits = [24, 24, 24] if PERSONAL else [max([counts[row] for counts in ships.values()] or [0]) for row in range(3)]
     enabled = tuple(f for row, rack in enumerate(RACKS) for f in rack[8:limits[row]])
     dogma = fittingStuff.dogmaConst
     powers = (dogma.effectHiPower, dogma.effectMedPower, dogma.effectLoPower)
@@ -682,7 +836,11 @@ def install():
     def parse(original, service, fittingString, name=None):
         fitting, truncated = original(service, fittingString, name)
         type_id = getattr(fitting, 'shipTypeID', None)
-        if type_id in RIGS:
+        if PERSONAL and type_id:
+            import evetypes
+            if evetypes.GetCategoryID(type_id) == 6:
+                unpack_fit(fitting, powers + (dogma.effectRigSlot,), (24, 24, 24, 9), flags.flagCargo)
+        elif type_id in RIGS:
             counts = SHIPS.get(type_id, (8, 8, 8)) + (RIGS[type_id][0],)
             unpack_fit(fitting, powers + (dogma.effectRigSlot,), counts, flags.flagCargo)
         elif type_id in SHIPS:
@@ -702,12 +860,12 @@ def install():
         return KEYS[EXTRA[flagID][0]] if flagID in EXTRA else original(slot, flagID)
 
     def update_slots(original, controller):
-        sync_controller(controller, enabled_flags(controller.GetTypeID()))
+        sync_controller(controller, enabled_flags(controller.GetTypeID(), live_counts(controller)))
         return original(controller)
 
     def ring(original, view, *args, **kwargs):
         result = original(view, *args, **kwargs)
-        sync_ring(view, fittingCenter, enabled_flags(view.controller.GetTypeID()))
+        sync_ring(view, fittingCenter, enabled_flags(view.controller.GetTypeID(), live_counts(view.controller)))
         return result
 
     def draw(original, view, xstep, ystep, vgridrange, hgridrange, grid, myOrder, slotType=None):
@@ -715,6 +873,8 @@ def install():
         result = original(view, xstep, ystep, vgridrange, hgridrange, grid, myOrder, slotType)
         if slotType == 'shipslot':
             classic(view, slotsContainer)
+            if getattr(view, '_ibis_panel', None) is not None:
+                view._ibis_panel.order = list(myOrder or ())
         return result
 
     def swap(original, view, slotFlag1, slotFlag2):
@@ -724,11 +884,14 @@ def install():
     def tray(original, view, order):
         location = sm.GetService('clientDogmaIM').GetDogmaLocation()
         ship_type = getattr(location.dogmaItems.get(session.shipid), 'typeID', None)
-        if getattr(view, '_rack_type', None) != ship_type:
+        key = (ship_type, session.shipid) if PERSONAL else ship_type
+        if getattr(view, '_rack_type', None) != key:
             clear_panel(view)
-        view._rack_type = ship_type
+        view._rack_type = key
         result = original(view, order)
         preview(view, moduleTray, ship_type)
+        if getattr(view, '_ibis_panel', None) is not None:
+            view._ibis_panel.order = list(order or ())
         return result
 
     def tray_exists(original, owner, flag_id):
@@ -802,15 +965,16 @@ def install():
                 panel.place()
         return result
 
-    if rigs:
+    from eve.client.script.ui.shared.fittingScreen import ghostFittingSvc, fittingSnapshot
+    rig_flags = []
+    if PERSONAL or rigs:
         from eve.common.lib import appConst
         from eve.common.script.sys import eveCfg
         from inventorycommon import util as invUtil
         from shipfitting.fitting import Fitting
         from eve.client.script.dogma.clientDogmaLocation import DogmaLocation
-        from eve.client.script.ui.shared.fittingScreen import ghostFittingSvc
         # Keep the native ship/structure layout tables on the original list.
-        rig_flags = list(RIG_FLAGS[:max([3] + [v[0] for v in rigs.values()])])
+        rig_flags = list(RIG_FLAGS) if PERSONAL else list(RIG_FLAGS[:max([3] + [v[0] for v in rigs.values()])])
         flags.rigSlotFlags = appConst.rigSlotFlags = rig_flags
         fittingStuff.POWER_TO_FLAG_DICT[dogma.effectRigSlot] = rig_flags
         for aggregate in (flags.shipFittingFlags, flags.fittingFlags):
@@ -835,12 +999,17 @@ def install():
         def saved_rig(original, obj, flag):
             return flag == RIG_FLAGS[-1] or original(obj, flag)
 
-        ghostFittingSvc.allSlots.extend(f for f in rig_flags if f not in ghostFittingSvc.allSlots)
         wrap(DogmaLocation, 'GetModulesLackingSkills', missing_skills)
         wrap(invUtil, 'IsRigFlag', is_rig)
         wrap(Fitting, '_IsRig', saved_rig)
         wrap(fittingSvc, 'GetFittedRigsByFlagID', fitted_rigs)
 
+    install_simulation(ghostFittingSvc, fittingSnapshot, limits, enabled, rig_flags)
+    from eve.client.script.ui.inflight.shipModuleButton.moduleButtonTooltip import ModuleButtonTooltip
+    wrap(ModuleButtonTooltip, 'GetModuleShortcut', tooltip_shortcut)
+    wrap(moduleTray.ModuleTray, 'GetSlotAtPosition', tray_position)
+    wrap(slotsContainer.SlotsContainer, 'RefreshShortcuts', refresh_shortcuts)
+    wrap(moduleTray.ModuleTray, 'RefreshShortcuts', refresh_shortcuts)
     wrap(ShipUI, 'DrawFighters', fighters)
     wrap(ShipHud, '_ConstructFighters', fighters)
     wrap(FittingCont, 'UpdateShipHardpoints', fitting_counts)
@@ -875,7 +1044,7 @@ def install():
     for row, effect in enumerate(powers):
         mapping[effect] = list(mapping[effect]) + list(RACKS[row][8:limits[row]])
     for row in list(panelFitting.FITTING_SLOT_INFO) + list(shipInfo.FITTING_SLOT_INFO):
-        if rigs and row['attributeID'] == 1154:
+        if (PERSONAL or rigs) and row['attributeID'] == 1154:
             row['flags'] = rig_flags
         if row['attributeID'] in ATTRS:
             rack = RACKS[ATTRS.index(row['attributeID'])]
@@ -888,11 +1057,11 @@ def start_slots():
     for attempt in range(12):
         try:
             install()
-            log.LogInfo('Ship Fitting Customizer 0.8.18 ready')
+            log.LogInfo('Ship Fitting Customizer 0.9.2 ready')
             return
         except Exception:
             if attempt in (0, 11):
-                log.LogException('Ship Fitting Customizer 0.8.18 could not install')
+                log.LogException('Ship Fitting Customizer 0.9.2 could not install')
             blue.pyos.synchro.SleepWallclock(1500)
 
 

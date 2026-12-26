@@ -2,8 +2,8 @@
   "schemaVersion": 3,
   "id": "local-ibis-slot-sync",
   "displayName": "Ship Fitting Customizer",
-  "version": "0.8.18",
-  "description": "High/Mid/Low (0-24) and rigs (0-9) per class. Extra rigs triple calibration. Check occupied slots before reducing.",
+  "version": "0.9.2",
+  "description": "Individual ship attributes in docked fitting. High/Mid/Low (0-24) and rigs (0-9) per class. Extra rigs triple calibration. Check occupied slots before reducing.",
   "kind": "loader",
   "supportedBackends": [
     "docker"

@@ -40,7 +40,8 @@ function blocked(ownerID, inventory, fit, registry) {
     if (family === "rig" && entry.load === undefined) {
       entry.load = entry.fitted.filter(m=>rigFlags.includes(m.flagID)).reduce((n,m)=>
         n + Number(fit.getTypeAttributeValue(m.typeID,"upgradeCost") ?? 0),0);
-      const capacity = Number(fit.getShipBaseAttributeValue(entry.ship.typeID,"upgradeCapacity"));
+      const capacity = Number(globalThis[Symbol.for("local-ibis-slot-sync.attributes")]?.slots(entry.ship.typeID,id)?.[1132]
+        ?? fit.getShipBaseAttributeValue(entry.ship.typeID,"upgradeCapacity"));
       if (!Number.isFinite(entry.load) || !Number.isFinite(capacity) || entry.load > capacity)
         return "Ship " + id + " exceeds calibration (" + entry.load + "/" + capacity +
           "). Restore previous rig settings. No rigs removed.";
@@ -64,16 +65,23 @@ function invalidSavedSlot(fitting, flag, type, quantity, fit) {
   const data = state?.active && state.layer.clientData?.[manifest.id];
   const family = families.get(flag);
   const configured = data?.[family === "rig" ? "rigs" : "ships"]?.[fitting.shipTypeID];
-  if (!configured) return family === "rig" ? rigFlags.indexOf(flag) >= 3 : flag > 34;
+  // Templates have a type but no inventory identity. Check the physical
+  // envelope here. The concrete target is validated again by live fitting.
+  const profiles = globalThis[Symbol.for("local-ibis-slot-sync.attributes")];
+  const personal = profiles?.eligible(fitting.shipTypeID);
+  if (!personal && !configured) return family === "rig" ? rigFlags.indexOf(flag) >= 3 : flag > 34;
   if (family === "rig") {
+    const basis = personal && profiles.rigBasis(fitting.shipTypeID);
+    if (personal && !basis) return true;
     const rows = fitting.fitData.filter(row => rigFlags.includes(row[1]));
     const size = fit.getShipBaseAttributeValue(fitting.shipTypeID,"rigSize");
     if (rows.some(([typeID])=>fit.getTypeAttributeValue(typeID,"rigSize") !== size)) return true;
     const load = rows.reduce((n,[typeID])=>n + Number(fit.getTypeAttributeValue(typeID,"upgradeCost") ?? 0),0);
-    if (!Number.isFinite(load) || load > configured[1]) return true;
+    if (!Number.isFinite(load) || load > (personal ? basis[1]*3 : configured[1])) return true;
   }
   if (quantity !== 1 || fit.getRequiredSlotFamily(type) !== family) return true;
   if (fitting.fitData.filter(row => row[1] === flag).length !== 1) return true;
+  if (personal) return false;
   const parts = fitting.fitData.filter(row => row[1] >= 125 && row[1] <= 128)
     .map(([typeID,flagID]) => ({typeID,flagID,categoryID:32}));
   return !fit.getSlotFlagsForFamily(family,fitting.shipTypeID,parts).includes(flag);
@@ -103,6 +111,7 @@ function notifyUnfit(session, owner, changes, helper) {
 }
 
 function patches(api) {
+  if(api.paths?.stateDir) require("./attributes").install(api);
   let notifier;
   globalThis[Symbol.for("local-ibis-slot-sync.unfit")] = (session,owner,changes) =>
     notifyUnfit(session,owner,changes,() => {

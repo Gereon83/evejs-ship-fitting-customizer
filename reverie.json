@@ -15,7 +15,8 @@
     "layer": "defs/layer.js",
     "scripts": [
       "client/scripts/slots.py",
-      "client/scripts/mounts.py"
+      "client/scripts/mounts.py",
+      "client/scripts/attributes.py"
     ]
   },
   "claims": {
@@ -155,6 +156,78 @@
       "start": "let controlBeforeSelection = { controlState: \"offline\" };",
       "end": "\n    if (characterRecord) {\n      try {\n        controlBeforeSelection",
       "value": "\n    if (characterRecord) {\n      const reason = globalThis[Symbol.for(\"local-ibis-slot-sync.guard\")](charId, require(\"../inventory/itemStore\"), require(\"../fitting/liveFittingState\"), require(\"../inventory/itemTypeRegistry\"));\n      if (reason) throwWrappedUserError(\"CustomInfo\", { info: reason });\n    }",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "  const baseAttributeOverrides = normalizeNumericAttributeMap(\n    { ...options.baseAttributeOverrides,",
+      "end": " ...getGmDogmaOverrides(shipItem) },\n  );",
+      "value": " ...(!options.nativeNpc && globalThis[Symbol.for(\"local-ibis-slot-sync.attributes\")]?.bases(shipItem)),",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "module.exports = {\n",
+      "end": "  _testing: { roundClientHundredths },",
+      "value": "  sfcOriginal: ship => readShipBaseAttributeMap(ship.typeID,ship),\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/dogma/gmDogmaOverrides.js",
+      "format": "text",
+      "start": "function noteCommittedItemChanges(originals, stagedRows, removedRows) {\n",
+      "end": "  if (byItemID.size === 0) return;",
+      "value": "  globalThis[Symbol.for(\"local-ibis-slot-sync.attributes\")]?.committed(originals,stagedRows,removedRows);\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fighter/fighterMgrService.js",
+      "format": "text",
+      "start": "      null,\n      null,\n    ]);\n  }\n\n",
+      "end": "  Handle_GetFightersForShip(args, session, kwargs) {",
+      "value": "  Handle_SfcShipAttributes(args, session) { return globalThis[Symbol.for(\"local-ibis-slot-sync.attributes\")].call(session,args); }\n\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/space/modules/hostileModuleRuntime.js",
+      "format": "text",
+      "start": "  let targetLockSuppressed = false;\n\n  for (const ",
+      "end": "    if (!record) {\n      continue;\n    }\n\n    if (\n      record.family === HOSTILE_FAMILY_WEB ||",
+      "value": "input of targetState.incomingEffects.values()) {\n    const family = input?.family;\n    const strength = family === HOSTILE_FAMILY_TRACKING_DISRUPT || family === HOSTILE_FAMILY_GUIDANCE_DISRUPT\n      ? (globalThis[Symbol.for(\"local-ibis-slot-sync.attributes\")]?.weapon(targetEntity,family === HOSTILE_FAMILY_GUIDANCE_DISRUPT) ?? 1) : 1;\n    const record = strength === 1 ? input : {...input,exactRangeMultiplier:resolveRecordRangeMultiplier(input)*strength};\n",
+      "originalSha256": "077c8e4a03177dcaf132166fb3812276ae0962a0ebe5fbabc0eddd8fbc82d124"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "function readShipFittingBaseAttributes(shipTypeID, shipID) {\n  const attributes = readShipBaseAttributes(shipTypeID);\n",
+      "end": "  // Ordinary fitting reads retain the static-map fast path.",
+      "value": "  const sfcSlots = globalThis[Symbol.for(\"local-ibis-slot-sync.attributes\")]?.slots(shipTypeID, shipID);\n  if (sfcSlots) return {...attributes, ...sfcSlots, ...getGmDogmaOverrides(findItemById(shipID)), sfcSlots};\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "  const sumSubsystemModifier = (...attributeNames) => ",
+      "end": "compatibleSubsystems.reduce(\n    (sum, item) => sum + toInt(",
+      "value": "attributes.sfcSlots?.[{hiSlotModifier:14,medSlotModifier:13,lowSlotModifier:12}[attributeNames[0]]] !== undefined ? 0 : ",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "  const attributes = readShipFittingBaseAttributes(numericShipTypeID, shipID);\n",
+      "end": "  let turret = toInt(\n    attributes[ATTRIBUTE_TURRET_SLOTS_LEFT],",
+      "value": "  if (attributes.sfcSlots?.[14] !== undefined) return {turret:attributes[102], launcher:attributes[101]};\n",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "server/src/services/fitting/liveFittingState.js",
+      "format": "text",
+      "start": "    const shipUpgradeCapacity = toFiniteNumber(\n      getGmDogmaOverrides(shipItem)[ATTRIBUTE_UPGRADE_CAPACITY] ?? ",
+      "end": "getShipBaseAttributeValue(shipTypeID, \"upgradeCapacity\"),\n      0,",
+      "value": "globalThis[Symbol.for(\"local-ibis-slot-sync.attributes\")]?.bases(shipItem)[1132] ?? ",
       "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ]

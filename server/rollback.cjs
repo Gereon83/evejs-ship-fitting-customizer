@@ -8,6 +8,9 @@ const { DatabaseSync } = require("node:sqlite");
 const { rig } = require("../defs/slots.json");
 
 function check(root) {
+  const profiles = path.join(root,"..","local-ibis-slot-sync","ship-attributes.json");
+  if (fs.existsSync(profiles) && Object.keys(JSON.parse(fs.readFileSync(profiles,"utf8"))).length)
+    return "Reset all custom ship attributes first.";
   const dbFile = path.join(root,"gamestore.sqlite");
   if (!fs.existsSync(dbFile)) throw new Error("GameStore not found");
   const db = new DatabaseSync(dbFile,{readOnly:true});
